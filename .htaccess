@@ -1,0 +1,20 @@
+# Disable directory listing everywhere
+Options -Indexes
+
+# Charset for all text files
+AddDefaultCharset UTF-8
+AddCharset UTF-8 .js .css .php .html
+
+# Block direct web access to sensitive directories and files
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Sensitive directories
+    RewriteRule ^(database|includes|config)(/|$) - [F,L]
+
+    # Block direct access to admin.js (served via admin/admin-js.php instead)
+    RewriteRule ^assets/js/admin\.js$ - [F,L]
+
+    # Block .env and hidden files
+    RewriteRule (^|\/)\.(?!well-known) - [F,L]
+</IfModule>
