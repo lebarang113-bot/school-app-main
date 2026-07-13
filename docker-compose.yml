@@ -1,0 +1,51 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: school_app_web
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8080:80"
+    environment:
+      DB_HOST: db
+      DB_NAME: school_hub
+      DB_USER: school_user
+      DB_PASS: change_this_app_password
+      DB_CHARSET: utf8mb4
+    volumes:
+      - school_uploads:/var/www/html/uploads
+    command: >
+      sh -c '
+        printf "DB_HOST=%s\nDB_NAME=%s\nDB_USER=%s\nDB_PASS=%s\nDB_CHARSET=%s\n" "$$DB_HOST" "$$DB_NAME" "$$DB_USER" "$$DB_PASS" "$$DB_CHARSET" > /var/www/html/.env;
+        printf "upload_max_filesize=50M\npost_max_size=55M\nmemory_limit=256M\nmax_execution_time=120\n" > /usr/local/etc/php/conf.d/uploads.ini;
+        mkdir -p /var/www/html/uploads/assignments /var/www/html/uploads/homework /var/www/html/uploads/reports;
+        chown -R www-data:www-data /var/www/html/uploads;
+        apache2-foreground
+      '
+
+  db:
+    image: mysql:8.0
+    container_name: school_app_db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: change_this_root_password
+      MYSQL_DATABASE: school_hub
+      MYSQL_USER: school_user
+      MYSQL_PASSWORD: change_this_app_password
+    volumes:
+      - school_db_data:/var/lib/mysql
+      - ./database/setup.sql:/docker-entrypoint-initdb.d/01-setup.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+volumes:
+  school_db_data:
+  school_uploads:
